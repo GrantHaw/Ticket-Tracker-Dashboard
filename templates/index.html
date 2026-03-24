@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ITS DSTC · Ticket Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root[data-theme="dark"]{--bg:#0f1117;--surface:#1e2130;--border:#2d3148;--text:#e2e8f0;--text-dim:#94a3b8;--text-muted:#64748b;--text-faint:#475569;--heading:#f8fafc;--accent:#f97316;--hover-bg:rgba(255,255,255,0.03);--grid-color:#2d3148}
+    :root[data-theme="light"]{--bg:#f8fafc;--surface:#ffffff;--border:#e2e8f0;--text:#1e293b;--text-dim:#475569;--text-muted:#64748b;--text-faint:#94a3b8;--heading:#0f172a;--accent:#ea580c;--hover-bg:rgba(0,0,0,0.02);--grid-color:#e2e8f0}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:2rem;transition:background .25s,color .25s}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem}
+    header h1{font-size:1.5rem;font-weight:700;color:var(--heading)} header h1 span{color:var(--accent)}
+    .meta{font-size:.8rem;color:var(--text-muted)} .header-right{display:flex;align-items:center;gap:.75rem}
+    .theme-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:all .15s}
+    .theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .tabs{display:flex;gap:.5rem;margin-bottom:.75rem;flex-wrap:wrap}
+    .tab{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);padding:.4rem 1rem;border-radius:8px;cursor:pointer;font-size:.85rem;transition:all .15s}
+    .tab:hover{border-color:var(--accent);color:var(--accent)} .tab.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+    .period-nav{display:flex;align-items:center;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap}
+    .nav-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:all .15s}
+    .nav-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .nav-btn:disabled{opacity:.3;cursor:default}
+    .period-label{font-size:.9rem;color:var(--heading);font-weight:600;min-width:120px;text-align:center}
+    .nav-reset{background:none;border:1px solid var(--border);color:var(--text-muted);padding:.25rem .6rem;border-radius:6px;cursor:pointer;font-size:.75rem;transition:all .15s}
+    .nav-reset:hover{border-color:var(--accent);color:var(--accent)}
+    .nav-reset.hidden{display:none}
+    .filters{display:flex;gap:.75rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
+    .filters-label{font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+    .chip{background:var(--surface);border:2px solid var(--border);border-radius:20px;padding:.3rem .85rem;cursor:pointer;font-size:.8rem;color:var(--text-muted);transition:all .15s;user-select:none}
+    .chip.chip-blue.active{border-color:#60a5fa;color:#60a5fa;background:rgba(96,165,250,.12)}
+    .chip.chip-green.active{border-color:#34d399;color:#34d399;background:rgba(52,211,153,.12)}
+    .chip.chip-purple.active{border-color:#a78bfa;color:#a78bfa;background:rgba(167,139,250,.12)}
+    .chip.chip-yellow.active{border-color:#fbbf24;color:#fbbf24;background:rgba(251,191,36,.12)}
+    .chip.chip-pink.active{border-color:#f472b6;color:#f472b6;background:rgba(244,114,182,.12)}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:1rem;margin-bottom:1.5rem}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;transition:background .25s,border-color .25s}
+    .card .label{font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem}
+    .card .value{font-size:2rem;font-weight:700;color:var(--accent)} .card .value.sm{font-size:1.1rem;padding-top:.4rem}
+    .trend{font-size:.7rem;margin-top:.3rem;font-weight:600} .trend-up{color:#22c55e} .trend-down{color:#ef4444} .trend-flat{color:var(--text-muted)}
+    .chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;transition:background .25s,border-color .25s}
+    .chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+    .chart-header h2{font-size:.9rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;margin:0}
+    .chart-toggle{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);padding:.3rem .8rem;border-radius:6px;cursor:pointer;font-size:.75rem;transition:all .15s}
+    .chart-toggle:hover{border-color:var(--accent);color:var(--accent)}
+    .chart-toggle.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    canvas{max-height:340px}
+    table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:.6rem 1rem;border-bottom:1px solid var(--border);font-size:.875rem}
+    th{color:var(--text-muted);font-weight:500} tr:last-child td{border-bottom:none} tr:hover td{background:var(--hover-bg)}
+    .rank{color:var(--text-faint);font-size:.8rem}
+    .type-pills{display:flex;gap:.3rem;flex-wrap:wrap} .pill{font-size:.7rem;padding:.15rem .5rem;border-radius:99px;font-weight:500}
+    .last-active{font-size:.7rem;color:var(--text-muted);font-weight:400;margin-left:.5rem}
+    .task-count{font-size:.75rem;color:var(--text-dim);font-weight:500}
+    .refresh-btn{background:var(--surface);border:1px solid var(--accent);color:var(--accent);padding:.4rem 1rem;border-radius:8px;cursor:pointer;font-size:.85rem;transition:all .15s}
+    .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .empty{color:var(--text-faint);text-align:center;padding:2rem;font-size:.9rem}
+    .clickable{cursor:pointer;transition:color .15s} .clickable:hover{color:var(--accent)}
+    .detail-panel{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;display:none;transition:background .25s}
+    .detail-panel.open{display:block}
+    .detail-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem}
+    .detail-header h2{font-size:1.1rem;color:var(--heading)} .detail-header h2 span{color:var(--accent)}
+    .detail-sub{font-size:.75rem;color:var(--text-muted);margin-bottom:1rem}
+    .detail-close{background:none;border:1px solid var(--text-faint);color:var(--text-dim);padding:.3rem .8rem;border-radius:6px;cursor:pointer;font-size:.8rem}
+    .detail-close:hover{border-color:var(--accent);color:var(--accent)}
+    .detail-stats{display:flex;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;align-items:center}
+    .detail-stat{font-size:.8rem;color:var(--text-dim)} .detail-stat strong{color:var(--heading);font-size:1rem}
+    .task-table{margin-top:1.25rem} .task-table h3{font-size:.85rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem}
+    .task-table table{font-size:.8rem} .task-table th{font-size:.75rem}
+    .task-id{font-family:'Consolas','Courier New',monospace;font-size:.8rem}
+    .task-id a{color:var(--accent);text-decoration:none;transition:opacity .15s} .task-id a:hover{opacity:.75;text-decoration:underline}
+    .task-id-plain{color:var(--accent)}
+    .loading-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,17,23,.7);display:flex;align-items:center;justify-content:center;z-index:9999;opacity:1;transition:opacity .3s}
+    .loading-overlay.hidden{opacity:0;pointer-events:none}
+    .spinner{width:48px;height:48px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+<div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div></div>
+<header>
+  <h1>ITS DSTC · <span>Ticket Tracker</span></h1>
+  <div class="header-right">
+    <span class="meta" onclick="toggleRefresh()" style="cursor:pointer" title="Click to pause/resume"><span class="dot" id="liveDot"></span><span id="liveIndicator">Live · refreshes every 30s</span></span>
+    <button class="theme-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle theme">&#9790;</button>
+    <button class="refresh-btn" onclick="fetchStats()">&#8635; Refresh</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab" onclick="setTab(this,'today')">Day</button>
+  <button class="tab" onclick="setTab(this,'week')">Week</button>
+  <button class="tab" onclick="setTab(this,'month')">Month</button>
+  <button class="tab active" onclick="setTab(this,'semester')">Semester</button>
+  <button class="tab" onclick="setTab(this,'year')">Year</button>
+  <button class="tab" onclick="setTab(this,'all')">All Time</button>
+</div>
+
+<div class="period-nav" id="periodNav">
+  <button class="nav-btn" id="navPrev" onclick="shiftPeriod(-1)" title="Previous">&#9664;</button>
+  <span class="period-label" id="periodLabel">This Semester</span>
+  <button class="nav-btn" id="navNext" onclick="shiftPeriod(1)" title="Next">&#9654;</button>
+  <button class="nav-reset hidden" id="navReset" onclick="resetPeriod()">Reset to current</button>
+</div>
+
+<div class="filters">
+  <span class="filters-label">Filter by type:</span>
+  <button type="button" class="chip chip-blue active" onclick="toggleChip(this,'public_comment')">Public Comment</button>
+  <button type="button" class="chip chip-green active" onclick="toggleChip(this,'work_note')">Work Note</button>
+  <button type="button" class="chip chip-purple active" onclick="toggleChip(this,'checklist')">Checklist &#10003;</button>
+  <button type="button" class="chip chip-yellow" onclick="toggleChip(this,'state_change')">State Change</button>
+  <button type="button" class="chip chip-pink" onclick="toggleChip(this,'assignment')">Assignment</button>
+</div>
+
+<div class="cards">
+  <div class="card"><div class="label">Total Updates</div><div class="value" id="total">&mdash;</div><div class="trend" id="trendTotal"></div></div>
+  <div class="card"><div class="label">Unique Tasks</div><div class="value" id="taskCount">&mdash;</div><div class="trend" id="trendTasks"></div></div>
+  <div class="card"><div class="label">Techs Active</div><div class="value" id="techCount">&mdash;</div><div class="trend" id="trendTechs"></div></div>
+  <div class="card" id="cardPublic"><div class="label">Public Comments</div><div class="value" id="countPublic">&mdash;</div><div class="trend" id="trendPublic"></div></div>
+  <div class="card" id="cardWork"><div class="label">Work Notes</div><div class="value" id="countWork">&mdash;</div><div class="trend" id="trendWork"></div></div>
+  <div class="card" id="cardChecklist"><div class="label">Checklists &#10003;</div><div class="value" id="countChecklist">&mdash;</div><div class="trend" id="trendChecklist"></div></div>
+  <div class="card" id="cardState"><div class="label">State Changes</div><div class="value" id="countState">&mdash;</div><div class="trend" id="trendState"></div></div>
+  <div class="card" id="cardAssign"><div class="label">Assignments</div><div class="value" id="countAssign">&mdash;</div><div class="trend" id="trendAssign"></div></div>
+  <div class="card"><div class="label">Top Tech</div><div class="value sm" id="topTech">&mdash;</div></div>
+</div>
+
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-header">
+    <h2><span id="detailUser">&mdash;</span> · Activity Timeline</h2>
+    <button class="detail-close" onclick="closeDetail()">&#10005; Close</button>
+  </div>
+  <div class="detail-sub" id="detailSub"></div>
+  <div class="detail-stats" id="detailStats"></div>
+  <canvas id="detailChart" style="max-height:280px;"></canvas>
+  <div class="task-table" id="taskTableWrap" style="display:none;">
+    <h3 id="taskTableTitle">Tasks Worked</h3>
+    <table><thead><tr><th>Task</th><th>Updates</th><th>Activity</th></tr></thead><tbody id="taskTableBody"></tbody></table>
+  </div>
+</div>
+
+<div class="chart-wrap">
+  <div class="chart-header">
+    <h2 id="chartTitle">Updates per Tech</h2>
+  </div>
+  <canvas id="chart"></canvas>
+</div>
+
+<div class="chart-wrap" id="hourlyWrap">
+  <div class="chart-header">
+    <h2>Activity by Hour of Day</h2>
+  </div>
+  <canvas id="hourlyChart" style="max-height:260px;"></canvas>
+</div>
+
+<div class="chart-wrap" id="hourlyDrillWrap" style="display:none;">
+  <div class="chart-header">
+    <h2 id="hourlyDrillTitle">Tech Breakdown</h2>
+    <button class="detail-close" onclick="closeHourlyDrill()">&#10005; Close</button>
+  </div>
+  <canvas id="hourlyDrillChart" style="max-height:240px;"></canvas>
+</div>
+
+<div class="chart-wrap">
+  <h2>Leaderboard</h2>
+  <table>
+    <thead><tr><th>#</th><th>Username</th><th>Total</th><th>Tasks</th><th>Breakdown</th></tr></thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<script>
+var chartInstance=null,detailChartInstance=null,hourlyChartInstance=null,hourlyDrillChartInstance=null;
+var activePeriod="semester",activeOffset=0,selectedTech=null,lastSortedUsers=[],lastHourlyTechs={};
+var activeTypes={public_comment:true,work_note:true,checklist:true,state_change:false,assignment:false};
+var CHIP_COLORS={public_comment:"96,165,250",work_note:"52,211,153",checklist:"167,139,250",state_change:"251,191,36",assignment:"244,114,182"};
+var TYPE_LABELS={public_comment:"Comment",work_note:"Note",checklist:"Check",state_change:"State",assignment:"Assign"};
+var BAR_COLORS=["#f97316","#fb923c","#fbbf24","#a78bfa","#60a5fa","#34d399","#f472b6","#94a3b8"];
+var TYPE_CARDS={public_comment:"cardPublic",work_note:"cardWork",checklist:"cardChecklist",state_change:"cardState",assignment:"cardAssign"};
+var TYPE_ORDER=["work_note","public_comment","checklist","state_change","assignment"];
+
+function toggleTheme(){var h=document.documentElement,n=h.getAttribute("data-theme")==="dark"?"light":"dark";h.setAttribute("data-theme",n);localStorage.setItem("theme",n);document.getElementById("themeBtn").innerHTML=n==="dark"?"&#9790;":"&#9728;";rebuildCharts();}
+(function(){var s=localStorage.getItem("theme");if(s){document.documentElement.setAttribute("data-theme",s);if(s==="light")document.getElementById("themeBtn").innerHTML="&#9728;";}})();
+function gc(){return getComputedStyle(document.documentElement).getPropertyValue("--grid-color").trim();}
+function td(){return getComputedStyle(document.documentElement).getPropertyValue("--text-dim").trim();}
+
+function trendHtml(c,p,l){if(p===0&&c===0)return"";if(p===0&&c>0)return'<span class="trend-up">&uarr; new</span>';var pct=Math.round(((c-p)/p)*100);if(pct>0)return'<span class="trend-up">&uarr; '+pct+'% vs '+l+'</span>';if(pct<0)return'<span class="trend-down">&darr; '+Math.abs(pct)+'% vs '+l+'</span>';return'<span class="trend-flat">&ndash; same as '+l+'</span>';}
+function timeAgo(iso){if(!iso)return"";var s=Math.floor((new Date()-new Date(iso))/1000);if(s<60)return"just now";var m=Math.floor(s/60);if(m<60)return m+"m ago";var h=Math.floor(m/60);if(h<24)return h+"h ago";return Math.floor(h/24)+"d ago";}
+
+/* period navigation */
+function setTab(el,p){
+  activePeriod=p;activeOffset=0;
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+  el.classList.add("active");
+  document.getElementById("periodNav").style.display=(p==="all")?"none":"flex";
+  closeHourlyDrill();updateNavButtons();fetchStats();if(selectedTech)fetchTechDetail(selectedTech);
+}
+function shiftPeriod(dir){
+  activeOffset+=dir;closeHourlyDrill();updateNavButtons();fetchStats();if(selectedTech)fetchTechDetail(selectedTech);
+}
+function resetPeriod(){activeOffset=0;closeHourlyDrill();updateNavButtons();fetchStats();if(selectedTech)fetchTechDetail(selectedTech);}
+function updateNavButtons(){
+  var next=document.getElementById("navNext");
+  next.disabled=(activeOffset>=0);
+  var reset=document.getElementById("navReset");
+  if(activeOffset===0)reset.classList.add("hidden"); else reset.classList.remove("hidden");
+}
+
+function toggleChip(el,t){activeTypes[t]=!activeTypes[t];if(activeTypes[t])el.classList.add("active");else el.classList.remove("active");updateCardVisibility();closeHourlyDrill();fetchStats();if(selectedTech)fetchTechDetail(selectedTech);}
+function updateCardVisibility(){Object.keys(TYPE_CARDS).forEach(function(t){var c=document.getElementById(TYPE_CARDS[t]);if(c)c.style.display=activeTypes[t]?"":"none";});}
+
+function openTechDetail(u){selectedTech=u;document.getElementById("detailPanel").classList.add("open");document.getElementById("detailUser").textContent=u;fetchTechDetail(u);document.getElementById("detailPanel").scrollIntoView({behavior:"smooth",block:"nearest"});}
+function closeDetail(){selectedTech=null;document.getElementById("detailPanel").classList.remove("open");if(detailChartInstance){detailChartInstance.destroy();detailChartInstance=null;}}
+
+function buildUrl(base){
+  var types=Object.keys(activeTypes).filter(function(t){return activeTypes[t];});
+  var url=base+"?period="+activePeriod+"&offset="+activeOffset;
+  types.forEach(function(t){url+="&types="+t;});
+  return url;
+}
+
+function fetchTechDetail(u){
+  fetch(buildUrl("api/tech/"+encodeURIComponent(u))).then(function(r){return r.json();}).then(renderDetail).catch(function(e){console.error("detail fetch failed",e);});
+}
+
+function renderDetail(data){
+  var statsEl=document.getElementById("detailStats");
+  var totals=data.totals||{},totalAll=0,pills=[];
+  Object.keys(totals).forEach(function(t){totalAll+=totals[t];var rgb=CHIP_COLORS[t]||"148,163,184";var label=TYPE_LABELS[t]||t;pills.push('<span class="pill" style="background:rgba('+rgb+',.15);color:rgba('+rgb+',1);font-size:.85rem;padding:.25rem .6rem;">'+label+': <strong>'+totals[t]+'</strong></span>');});
+  var taskInfo=data.task_count?' &middot; <strong>'+data.task_count+'</strong> task'+(data.task_count!==1?'s':''):'';
+  statsEl.innerHTML='<span class="detail-stat"><strong>'+totalAll+'</strong> updates'+taskInfo+'</span>'+pills.join("");
+  var plabel=document.getElementById("periodLabel").textContent;
+  document.getElementById("detailSub").textContent=plabel+" \u00b7 "+(data.granularity_label||data.granularity)+" resolution";
+
+  var labels=data.labels||[],series=data.series||{},datasets=[];
+  TYPE_ORDER.forEach(function(t){if(!series[t])return;var rgb=CHIP_COLORS[t]||"148,163,184";datasets.push({label:TYPE_LABELS[t]||t,data:series[t],borderColor:"rgba("+rgb+",1)",backgroundColor:"rgba("+rgb+",.15)",fill:true,tension:.3,pointRadius:3,pointHoverRadius:6,borderWidth:2});});
+  Object.keys(series).forEach(function(t){if(TYPE_ORDER.indexOf(t)===-1)datasets.push({label:t,data:series[t],borderColor:"rgba(148,163,184,1)",backgroundColor:"rgba(148,163,184,.15)",fill:true,tension:.3,pointRadius:3,borderWidth:2});});
+
+  var maxTicks=Math.min(Math.max(6,Math.floor(labels.length/2)),14);
+  if(detailChartInstance)detailChartInstance.destroy();
+  var ctx=document.getElementById("detailChart").getContext("2d");
+  detailChartInstance=new Chart(ctx,{type:"line",data:{labels:labels,datasets:datasets},options:{responsive:true,interaction:{mode:"index",intersect:false},plugins:{legend:{display:true,position:"top",labels:{color:td(),boxWidth:12,padding:16,font:{size:11}}},tooltip:{mode:"index",intersect:false}},scales:{x:{ticks:{color:td(),maxRotation:45,font:{size:10},maxTicksLimit:maxTicks,autoSkip:true},grid:{color:gc()}},y:{ticks:{color:td(),stepSize:1},grid:{color:gc()},beginAtZero:true}}}});
+
+  var tasks=data.tasks||{};var tids=Object.keys(tasks);
+  var wrap=document.getElementById("taskTableWrap");var tbody=document.getElementById("taskTableBody");
+  if(tids.length===0){wrap.style.display="none";return;}
+  wrap.style.display="block";
+  document.getElementById("taskTableTitle").textContent=tids.length+" Task"+(tids.length!==1?"s":"")+" Worked";
+  tbody.innerHTML=tids.map(function(tid){
+    var t=tasks[tid];
+    var typePills=Object.entries(t.types).sort(function(a,b){return b[1]-a[1];}).map(function(e){var rgb=CHIP_COLORS[e[0]]||"148,163,184";var label=TYPE_LABELS[e[0]]||e[0];return'<span class="pill" style="background:rgba('+rgb+',.15);color:rgba('+rgb+',1)">'+label+': '+e[1]+'</span>';}).join("");
+    var tidHtml;
+    if(t.url){var safeUrl=t.url.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");tidHtml='<a href="'+safeUrl+'" target="_blank" rel="noopener">'+tid+' &#8599;</a>';} else {tidHtml='<span class="task-id-plain">'+tid+'</span>';}
+    return"<tr><td class='task-id'>"+tidHtml+"</td><td style='color:var(--accent);font-weight:600'>"+t.updates+"</td><td><div class='type-pills'>"+typePills+"</div></td></tr>";
+  }).join("");
+}
+
+/* hourly chart */
+function renderHourly(hourlyData){
+  var labels=[];
+  for(var h=0;h<24;h++){
+    var ampm=h===0?"12 AM":h<12?(h+" AM"):h===12?"12 PM":((h-12)+" PM");
+    labels.push(ampm);
+  }
+
+  // build stacked datasets per type
+  var datasets=[];
+  var activeTypeList=Object.keys(activeTypes).filter(function(t){return activeTypes[t];});
+
+  TYPE_ORDER.forEach(function(t){
+    if(activeTypeList.indexOf(t)===-1)return;
+    var rgb=CHIP_COLORS[t]||"148,163,184";
+    var vals=[];
+    for(var h=0;h<24;h++){
+      var bucket=hourlyData[String(h)]||{};
+      vals.push(bucket[t]||0);
+    }
+    // only add if there's data
+    if(vals.some(function(v){return v>0;})){
+      datasets.push({label:TYPE_LABELS[t]||t,data:vals,backgroundColor:"rgba("+rgb+",.7)",borderColor:"rgba("+rgb+",1)",borderWidth:1,borderRadius:3});
+    }
+  });
+
+  if(hourlyChartInstance)hourlyChartInstance.destroy();
+  var ctx=document.getElementById("hourlyChart").getContext("2d");
+  hourlyChartInstance=new Chart(ctx,{
+    type:"bar",
+    data:{labels:labels,datasets:datasets},
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{display:true,position:"top",labels:{color:td(),boxWidth:12,padding:16,font:{size:11}}},
+        tooltip:{mode:"index",intersect:false}
+      },
+      scales:{
+        x:{stacked:true,ticks:{color:td(),font:{size:10},maxRotation:0},grid:{color:gc()}},
+        y:{stacked:true,ticks:{color:td(),stepSize:1},grid:{color:gc()},beginAtZero:true}
+      },
+      onClick:function(evt,el){
+        if(el.length>0){
+          var idx=el[0].index;
+          renderHourlyDrill(idx);
+        }
+      }
+    }
+  });
+}
+
+function renderHourlyDrill(hourIdx){
+  var techs=lastHourlyTechs[String(hourIdx)]||{};
+  var sorted=Object.entries(techs).sort(function(a,b){return b[1]-a[1];});
+  if(sorted.length===0){return;}
+
+  var labels=sorted.map(function(p){return p[0];});
+  var values=sorted.map(function(p){return p[1];});
+  var colors=labels.map(function(_,i){return BAR_COLORS[i%BAR_COLORS.length];});
+
+  var ampm=hourIdx===0?"12 AM":hourIdx<12?(hourIdx+" AM"):hourIdx===12?"12 PM":((hourIdx-12)+" PM");
+  document.getElementById("hourlyDrillTitle").textContent="Tech Breakdown \u00b7 "+ampm;
+  document.getElementById("hourlyDrillWrap").style.display="block";
+
+  if(hourlyDrillChartInstance)hourlyDrillChartInstance.destroy();
+  var ctx=document.getElementById("hourlyDrillChart").getContext("2d");
+  hourlyDrillChartInstance=new Chart(ctx,{
+    type:"bar",
+    data:{labels:labels,datasets:[{label:"Updates",data:values,backgroundColor:colors,borderRadius:6,borderSkipped:false}]},
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:td()},grid:{color:gc()}},
+        y:{ticks:{color:td(),stepSize:1},grid:{color:gc()},beginAtZero:true}
+      },
+      onClick:function(evt,el){
+        if(el.length>0){openTechDetail(labels[el[0].index]);}
+      }
+    }
+  });
+  document.getElementById("hourlyDrillWrap").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function closeHourlyDrill(){
+  document.getElementById("hourlyDrillWrap").style.display="none";
+  if(hourlyDrillChartInstance){hourlyDrillChartInstance.destroy();hourlyDrillChartInstance=null;}
+}
+
+function fetchStats(){document.getElementById("loadingOverlay").classList.remove("hidden");
+  fetch(buildUrl("api/stats")).then(function(r){var ct=r.headers.get("content-type")||"";if(!ct.includes("application/json"))return r.text().then(function(t){console.error("Not JSON:",t.slice(0,300));});return r.json().then(render);}).catch(function(e){console.error("fetch failed",e);});
+}
+
+function render(data){document.getElementById("loadingOverlay").classList.add("hidden");
+  var sorted=data.sorted_users||[];lastSortedUsers=sorted;
+  var labels=sorted.map(function(p){return p[0];}),values=sorted.map(function(p){return p[1];});
+  var tt=data.type_totals||{},tb=data.type_breakdown||{},ula=data.user_last_active||{},utc=data.user_task_counts||{};
+  var ptt=data.prev_type_totals||{};
+  var periodLabel=data.period_label||"";
+
+  // update period label
+  document.getElementById("periodLabel").textContent=periodLabel;
+
+  // trend label = "vs <previous period label>"
+  var prevLabel="";
+  if(data.period!=="all"){
+    prevLabel="prev. period";
+  }
+
+  document.getElementById("total").textContent=data.total||0;
+  document.getElementById("taskCount").textContent=data.total_tasks||0;
+  document.getElementById("techCount").textContent=labels.length;
+  document.getElementById("countPublic").textContent=tt.public_comment||0;
+  document.getElementById("countWork").textContent=tt.work_note||0;
+  document.getElementById("countChecklist").textContent=tt.checklist||0;
+  document.getElementById("countState").textContent=tt.state_change||0;
+  document.getElementById("countAssign").textContent=tt.assignment||0;
+  document.getElementById("topTech").textContent=labels[0]?labels[0]+" ("+values[0]+")":"\u2014";
+  document.getElementById("chartTitle").textContent="Updates per Tech \u00b7 "+periodLabel;
+
+  if(prevLabel){
+    document.getElementById("trendTotal").innerHTML=trendHtml(data.total||0,data.prev_total||0,prevLabel);
+    document.getElementById("trendTasks").innerHTML=trendHtml(data.total_tasks||0,data.prev_task_count||0,prevLabel);
+    document.getElementById("trendTechs").innerHTML=trendHtml(labels.length,data.prev_tech_count||0,prevLabel);
+    document.getElementById("trendPublic").innerHTML=trendHtml(tt.public_comment||0,ptt.public_comment||0,prevLabel);
+    document.getElementById("trendWork").innerHTML=trendHtml(tt.work_note||0,ptt.work_note||0,prevLabel);
+    document.getElementById("trendChecklist").innerHTML=trendHtml(tt.checklist||0,ptt.checklist||0,prevLabel);
+    document.getElementById("trendState").innerHTML=trendHtml(tt.state_change||0,ptt.state_change||0,prevLabel);
+    document.getElementById("trendAssign").innerHTML=trendHtml(tt.assignment||0,ptt.assignment||0,prevLabel);
+  } else {["trendTotal","trendTasks","trendTechs","trendPublic","trendWork","trendChecklist","trendState","trendAssign"].forEach(function(id){document.getElementById(id).innerHTML="";});}
+
+  // bar chart
+  var barColors=labels.map(function(_,i){return BAR_COLORS[i%BAR_COLORS.length];});
+  if(chartInstance){
+    chartInstance.data.labels=labels;chartInstance.data.datasets[0].data=values;chartInstance.data.datasets[0].backgroundColor=barColors;
+    chartInstance.options.scales.x.ticks.color=td();chartInstance.options.scales.y.ticks.color=td();chartInstance.options.scales.x.grid.color=gc();chartInstance.options.scales.y.grid.color=gc();chartInstance.update();
+  } else {
+    var ctx=document.getElementById("chart").getContext("2d");
+    chartInstance=new Chart(ctx,{type:"bar",data:{labels:labels,datasets:[{label:"Updates",data:values,backgroundColor:barColors,borderRadius:6,borderSkipped:false}]},
+      options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:td()},grid:{color:gc()}},y:{ticks:{color:td(),stepSize:1},grid:{color:gc()},beginAtZero:true}},
+        onClick:function(evt,el){if(el.length>0){openTechDetail(lastSortedUsers[el[0].index][0]);}}}});
+  }
+
+  // hourly chart
+  if(data.hourly){
+    lastHourlyTechs=data.hourly_techs||{};
+    renderHourly(data.hourly);
+  }
+
+  // leaderboard
+  var tbody=document.getElementById("tableBody");
+  if(labels.length===0){tbody.innerHTML='<tr><td colspan="5" class="empty">No data for this period / filter combo.</td></tr>';return;}
+  tbody.innerHTML=sorted.map(function(pair,i){
+    var u=pair[0],count=pair[1],breakdown=tb[u]||{};
+    var pills=Object.entries(breakdown).sort(function(a,b){return b[1]-a[1];}).map(function(e){var rgb=CHIP_COLORS[e[0]]||"148,163,184";var label=TYPE_LABELS[e[0]]||e[0];return'<span class="pill" style="background:rgba('+rgb+',.15);color:rgba('+rgb+',1)">'+label+': '+e[1]+'</span>';}).join("");
+    var ago=ula[u]?'<span class="last-active">'+timeAgo(ula[u])+'</span>':"";
+    var tc=utc[u]?'<span class="task-count">'+utc[u]+' task'+(utc[u]!==1?'s':'')+'</span>':"";
+    var hl=(selectedTech===u)?"color:var(--accent);":"";
+    return"<tr><td class='rank'>"+(i+1)+"</td><td><strong class='clickable' style='"+hl+"' onclick='openTechDetail(\""+u+"\")'>"+u+"</strong>"+ago+"</td><td style='color:var(--accent);font-weight:600'>"+count+"</td><td>"+tc+"</td><td><div class='type-pills'>"+pills+"</div></td></tr>";
+  }).join("");
+}
+
+function rebuildCharts(){if(chartInstance){chartInstance.destroy();chartInstance=null;}if(detailChartInstance){detailChartInstance.destroy();detailChartInstance=null;}if(hourlyChartInstance){hourlyChartInstance.destroy();hourlyChartInstance=null;}closeHourlyDrill();fetchStats();if(selectedTech)fetchTechDetail(selectedTech);}
+var refreshTimer=null;function startRefresh(){refreshTimer=setInterval(fetchStats,30000);}function stopRefresh(){clearInterval(refreshTimer);refreshTimer=null;}function toggleRefresh(){if(refreshTimer){stopRefresh();document.getElementById("liveIndicator").innerHTML="Paused";document.getElementById("liveDot").style.display="none";}else{startRefresh();document.getElementById("liveIndicator").innerHTML="Live \u00b7 refreshes every 30s";document.getElementById("liveDot").style.display="inline-block";}}updateCardVisibility();updateNavButtons();fetchStats();startRefresh();
+</script>
+</body>
+</html>

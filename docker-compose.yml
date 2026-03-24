@@ -1,0 +1,25 @@
+services:
+  dashboard:
+    build: .
+    command: python app.py
+    ports:
+      - "5000:5000"
+    volumes:
+      - ticket_data:/data
+    restart: unless-stopped
+
+  slackbot:
+    build: .
+    command: python slackbot.py
+    volumes:
+      - ticket_data:/data
+    environment:
+      - SLACK_BOT_TOKEN=${SLACK_BOT_TOKEN}
+      - SLACK_APP_TOKEN=${SLACK_APP_TOKEN}
+      - SLACK_CHANNEL_IDS=${SLACK_CHANNEL_IDS}
+    restart: unless-stopped
+    depends_on:
+      - dashboard
+
+volumes:
+  ticket_data:

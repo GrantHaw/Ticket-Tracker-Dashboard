@@ -1,0 +1,7 @@
+.env
+*.db
+*.json
+data/
+__pycache__/
+*.pyc
+/deploy.sh
